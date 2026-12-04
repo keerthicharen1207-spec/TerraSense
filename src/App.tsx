@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Camera,
   Download,
   Map as MapIcon,
-  MessageSquare,
   Plus,
   ShieldAlert,
   Sliders,
@@ -167,7 +167,7 @@ export default function App() {
                 ['farmer', 'Farmer View'],
                 ['simulator', 'What-If Simulator'],
                 ['officer', 'Officer Heatmap'],
-                ['advisory', 'Advisory & Triage'],
+                ['advisory', 'Photo Triage'],
               ] as Array<[ActiveTab, string]>
             ).map(([tabKey, label]) => (
               <button
@@ -392,7 +392,7 @@ export default function App() {
             ['farmer', 'Dashboard', Sprout],
             ['simulator', 'Simulator', Sliders],
             ['officer', 'Heatmap', MapIcon],
-            ['advisory', 'Advisory', MessageSquare],
+            ['advisory', 'Triage', Camera],
           ] as Array<[ActiveTab, string, typeof Sprout]>
         ).map(([key, label, Icon]) => {
           const active = activeTab === key;

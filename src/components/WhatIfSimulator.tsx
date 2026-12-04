@@ -9,11 +9,37 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Sliders, Sparkles } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Minus, Sliders, Sparkles } from 'lucide-react';
 import { RiskDriversList } from '@/src/components/RiskDriversList';
 import { Button } from '@/src/components/ui/button';
-import { STAGE_LABELS_HI } from '@/src/lib/riskEngine';
-import type { CropStage, FarmSummary, WhatIfResult } from '@/src/lib/types';
+import { RISK_LEVEL_LABELS_HI, STAGE_LABELS_HI } from '@/src/lib/riskEngine';
+import type { CropStage, FarmSummary, RiskLevel, WhatIfResult } from '@/src/lib/types';
+
+const LEVEL_STYLES: Record<
+  RiskLevel,
+  { text: string; surface: string; dot: string }
+> = {
+  Safe: {
+    text: 'text-emerald-600 dark:text-emerald-400',
+    surface: 'border-emerald-500/30 bg-emerald-500/5',
+    dot: 'bg-emerald-500',
+  },
+  Watch: {
+    text: 'text-amber-600 dark:text-yellow-400',
+    surface: 'border-yellow-500/30 bg-yellow-500/5',
+    dot: 'bg-yellow-500',
+  },
+  Warning: {
+    text: 'text-orange-600 dark:text-orange-400',
+    surface: 'border-orange-500/35 bg-orange-500/5',
+    dot: 'bg-orange-500',
+  },
+  Critical: {
+    text: 'text-red-600 dark:text-red-400',
+    surface: 'border-red-500/35 bg-red-500/5',
+    dot: 'bg-red-500',
+  },
+};
 
 interface WhatIfSimulatorProps {
   summary: FarmSummary;
@@ -24,7 +50,6 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ summary }) => 
   const [soilTemp, setSoilTemp] = useState<number>(summary.latestReading.soil_temp);
   const [stage, setStage] = useState<CropStage>(summary.cycle.stage);
   const [applyTrichoderma, setApplyTrichoderma] = useState<boolean>(false);
-  const [irrigateLightly, setIrrigateLightly] = useState<boolean>(false);
   const [result, setResult] = useState<WhatIfResult | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -33,14 +58,12 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ summary }) => 
     setSoilTemp(summary.latestReading.soil_temp);
     setStage(summary.cycle.stage);
     setApplyTrichoderma(false);
-    setIrrigateLightly(false);
   }, [summary.farm.id]);
 
   const runSimulation = async (overrides?: {
     soil_moist?: number;
     soil_temp?: number;
     stage?: CropStage;
-    irrigate_lightly?: boolean;
     apply_trichoderma?: boolean;
   }) => {
     setLoading(true);
@@ -49,7 +72,6 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ summary }) => 
         soil_moist: overrides?.soil_moist ?? soilMoist,
         soil_temp: overrides?.soil_temp ?? soilTemp,
         stage: overrides?.stage ?? stage,
-        irrigate_lightly: overrides?.irrigate_lightly ?? irrigateLightly,
         apply_trichoderma: overrides?.apply_trichoderma ?? applyTrichoderma,
       };
       const res = await fetch(`/api/farms/${summary.farm.id}/simulate`, {
@@ -71,20 +93,18 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ summary }) => 
       void runSimulation();
     }, 150);
     return () => clearTimeout(timer);
-  }, [soilMoist, soilTemp, stage, applyTrichoderma, irrigateLightly, summary.farm.id]);
+  }, [soilMoist, soilTemp, stage, applyTrichoderma, summary.farm.id]);
 
   const applyDemoIntervention = () => {
     const targetMoist = Math.min(30, Math.max(25, Number((summary.latestReading.soil_moist + 7.2).toFixed(1))));
     const targetTemp = Math.max(21, Number((summary.latestReading.soil_temp - 2.1).toFixed(1)));
     setSoilMoist(targetMoist);
     setSoilTemp(targetTemp);
-    setIrrigateLightly(true);
     setApplyTrichoderma(true);
     void runSimulation({
       soil_moist: targetMoist,
       soil_temp: targetTemp,
       stage,
-      irrigate_lightly: true,
       apply_trichoderma: true,
     });
   };
@@ -93,7 +113,6 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ summary }) => 
     setSoilMoist(summary.latestReading.soil_moist);
     setSoilTemp(summary.latestReading.soil_temp);
     setStage(summary.cycle.stage);
-    setIrrigateLightly(false);
     setApplyTrichoderma(false);
   };
 
@@ -150,10 +169,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ summary }) => 
               max={45}
               step={0.5}
               value={soilMoist}
-              onChange={(e) => {
-                setIrrigateLightly(false);
-                setSoilMoist(Number(e.target.value));
-              }}
+              onChange={(e) => setSoilMoist(Number(e.target.value))}
               className="mt-2 w-full accent-emerald-500"
             />
             <div className="mt-1 flex justify-between text-[11px] text-slate-400">
@@ -207,7 +223,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ summary }) => 
             </select>
           </div>
 
-          <div className="space-y-2 pt-1">
+          <div className="pt-1">
             <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200">
               <input
                 type="checkbox"
@@ -217,46 +233,108 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ summary }) => 
               />
               <span>Apply Trichoderma Bio-Control</span>
             </label>
-
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200">
-              <input
-                type="checkbox"
-                checked={irrigateLightly}
-                onChange={(e) => setIrrigateLightly(e.target.checked)}
-                className="h-4 w-4 rounded accent-sky-500"
-              />
-              <span>Apply Light Cooling Irrigation</span>
-            </label>
           </div>
         </div>
 
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white/80 p-4 dark:border-slate-800 dark:bg-slate-900/70 lg:col-span-7">
           {result ? (
             <>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Baseline Score</div>
-                  <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
-                    {result.baseline_score}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {/* Baseline Risk */}
+                <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Baseline Risk
+                  </div>
+                  <div className="mt-1.5 flex items-baseline gap-1">
+                    <span
+                      className={`font-mono text-3xl font-bold leading-none tabular-nums ${
+                        LEVEL_STYLES[result.baseline_level].text
+                      }`}
+                    >
+                      {result.baseline_score}
+                    </span>
+                    <span className="font-mono text-xs text-slate-400">/100</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <span
+                      className={`h-2 w-2 rounded-full ${LEVEL_STYLES[result.baseline_level].dot}`}
+                      aria-hidden="true"
+                    />
+                    <span>{RISK_LEVEL_LABELS_HI[result.baseline_level]} · No Action</span>
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Simulated Score</div>
-                  <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {result.simulated_score} ({result.simulated_level_hi})
+
+                {/* Simulated Risk */}
+                <div
+                  className={`flex flex-col justify-between rounded-xl border p-3.5 ${
+                    LEVEL_STYLES[result.simulated_level].surface
+                  }`}
+                >
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Simulated Score
                   </div>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Risk Change</div>
+                  <div className="mt-1.5 flex items-baseline gap-1">
+                    <span
+                      className={`font-mono text-3xl font-bold leading-none tabular-nums ${
+                        LEVEL_STYLES[result.simulated_level].text
+                      }`}
+                    >
+                      {result.simulated_score}
+                    </span>
+                    <span className="font-mono text-xs text-slate-400">/100</span>
+                  </div>
                   <div
-                    data-testid="sim-delta"
-                    className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
-                      result.delta <= 0
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-red-600 dark:text-red-400'
+                    className={`mt-2 flex items-center gap-1.5 text-xs font-semibold ${
+                      LEVEL_STYLES[result.simulated_level].text
                     }`}
                   >
-                    {result.delta > 0 ? `+${result.delta}` : result.delta} pts
+                    <span
+                      className={`h-2 w-2 rounded-full ${LEVEL_STYLES[result.simulated_level].dot}`}
+                      aria-hidden="true"
+                    />
+                    <span>{result.simulated_level_hi} Risk</span>
+                  </div>
+                </div>
+
+                {/* Risk Change */}
+                <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Risk Change
+                  </div>
+                  <div
+                    data-testid="sim-delta"
+                    className={`mt-1.5 flex items-baseline gap-1 font-mono text-3xl font-bold leading-none tabular-nums ${
+                      result.delta < 0
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : result.delta > 0
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {result.delta < 0 ? (
+                      <ArrowDownRight className="h-5 w-5 shrink-0 self-center" aria-hidden="true" />
+                    ) : result.delta > 0 ? (
+                      <ArrowUpRight className="h-5 w-5 shrink-0 self-center" aria-hidden="true" />
+                    ) : (
+                      <Minus className="h-5 w-5 shrink-0 self-center" aria-hidden="true" />
+                    )}
+                    <span>{result.delta > 0 ? `+${result.delta}` : result.delta}</span>
+                    <span className="text-xs font-semibold">pts</span>
+                  </div>
+                  <div
+                    className={`mt-2 text-xs font-medium ${
+                      result.delta < 0
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : result.delta > 0
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {result.delta < 0
+                      ? 'Risk reduced'
+                      : result.delta > 0
+                        ? 'Risk increased'
+                        : 'No change vs baseline'}
                   </div>
                 </div>
               </div>

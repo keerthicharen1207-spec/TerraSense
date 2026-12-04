@@ -125,7 +125,9 @@ export const ActionAdvisoryCard: React.FC<ActionAdvisoryCardProps> = ({
               <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" aria-hidden="true" />
               <div>
                 <div className="text-xs font-semibold text-slate-900 dark:text-white">
-                  WhatsApp / Web Push Alert · {activeAlert.acknowledged ? 'Acknowledged' : 'Action Required'}
+                  {activeAlert.acknowledged
+                    ? 'Preventive Field Alert — This alert has been acknowledged and treatment was logged.'
+                    : 'Preventive Field Alert — Immediate root-zone action is recommended before symptoms appear.'}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                   {activeAlert.message}

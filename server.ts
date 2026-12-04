@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -5,7 +6,7 @@ import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
 import { simulateWhatIf } from './src/lib/riskEngine';
 import { store } from './src/server/db';
-import { generateHindiAdvisoryReply, runSecondaryLeafTriage } from './src/server/gemini';
+import { runSecondaryLeafTriage } from './src/server/gemini';
 
 const app = express();
 app.use(express.json({ limit: '6mb' }));
@@ -193,22 +194,6 @@ function registerRoutes(prefix: string) {
       return;
     }
     res.status(201).json(fb);
-  });
-
-  app.post(`${prefix}/advisory/chat`, async (req, res) => {
-    const farmId = typeof req.body?.farm_id === 'string' ? req.body.farm_id : 'farm-1';
-    const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
-    if (!question) {
-      res.status(400).json({ error: 'Please enter a question' });
-      return;
-    }
-    const summary = await store.getFarmSummary(farmId);
-    if (!summary) {
-      res.status(404).json({ error: 'Farm not found' });
-      return;
-    }
-    const answer = await generateHindiAdvisoryReply({ question, summary });
-    res.json(answer);
   });
 
   app.post(`${prefix}/vision/triage`, async (req, res) => {

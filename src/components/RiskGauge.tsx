@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Cpu, Info, Radio, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Cpu, Radio, ShieldCheck } from 'lucide-react';
 import { RiskDriversList } from '@/src/components/RiskDriversList';
 import type { RiskLevel, RiskScore } from '@/src/lib/types';
 
@@ -131,11 +131,6 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ risk, farmName, hasSensor 
         factors={risk.shap_json}
         isVirtual={risk.is_virtual_estimate}
       />
-
-      <div className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-xs leading-relaxed text-slate-400">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-        <span>{risk.calibration_notice}</span>
-      </div>
     </div>
   );
 };

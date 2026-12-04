@@ -1,0 +1,22 @@
+services:
+  api:
+    image: python:3.11-slim
+    working_dir: /app/apps/api
+    volumes:
+      - ../:/app
+    command: sh -c "pip install -r requirements.txt && uvicorn main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - SUPABASE_DB_URL=${SUPABASE_DB_URL:-}
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ../:/app
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api

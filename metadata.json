@@ -1,0 +1,6 @@
+{
+  "name": "TerraSense — Pre-Symptom Cumin Wilt Early-Warning Platform",
+  "description": "Pre-symptom early-warning platform for cumin wilt (Fusarium oxysporum f. sp. cumini) in Rajasthan, forecasting infection risk 5–10 days ahead using soil sensors, weather, and crop history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

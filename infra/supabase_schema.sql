@@ -1,0 +1,102 @@
+-- TerraSense Supabase Postgres + PostGIS Schema (Blueprint §7)
+CREATE EXTENSION IF NOT EXISTS postgis;
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  language TEXT NOT NULL DEFAULT 'hi',
+  role TEXT NOT NULL CHECK (role IN ('farmer', 'officer'))
+);
+
+CREATE TABLE IF NOT EXISTS farms (
+  id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  geom GEOGRAPHY(Point, 4326) NOT NULL,
+  soil_type TEXT NOT NULL,
+  area_ha NUMERIC(6,2) NOT NULL,
+  village TEXT NOT NULL,
+  district TEXT NOT NULL,
+  has_sensor BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS crop_history (
+  id TEXT PRIMARY KEY,
+  farm_id TEXT REFERENCES farms(id) ON DELETE CASCADE,
+  season TEXT NOT NULL,
+  crop TEXT NOT NULL,
+  wilt_observed BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS crop_cycles (
+  id TEXT PRIMARY KEY,
+  farm_id TEXT REFERENCES farms(id) ON DELETE CASCADE,
+  variety TEXT NOT NULL,
+  sowing_date DATE NOT NULL,
+  stage TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  farm_id TEXT REFERENCES farms(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  status TEXT NOT NULL,
+  last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS sensor_readings (
+  id TEXT PRIMARY KEY,
+  device_id TEXT REFERENCES devices(id) ON DELETE CASCADE,
+  ts TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  soil_moist NUMERIC(5,2) NOT NULL,
+  soil_temp NUMERIC(5,2) NOT NULL,
+  ec NUMERIC(5,2) NOT NULL,
+  battery NUMERIC(5,2) NOT NULL DEFAULT 100
+);
+
+CREATE TABLE IF NOT EXISTS weather_data (
+  id TEXT PRIMARY KEY,
+  farm_id TEXT REFERENCES farms(id) ON DELETE CASCADE,
+  ts TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  air_temp NUMERIC(5,2) NOT NULL,
+  humidity NUMERIC(5,2) NOT NULL,
+  rain NUMERIC(6,2) NOT NULL DEFAULT 0,
+  et0 NUMERIC(5,2) NOT NULL,
+  source TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS risk_scores (
+  id TEXT PRIMARY KEY,
+  farm_id TEXT REFERENCES farms(id) ON DELETE CASCADE,
+  ts TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+  level TEXT NOT NULL CHECK (level IN ('Safe', 'Watch', 'Warning', 'Critical')),
+  forecast_json JSONB NOT NULL,
+  shap_json JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS alerts (
+  id TEXT PRIMARY KEY,
+  farm_id TEXT REFERENCES farms(id) ON DELETE CASCADE,
+  risk_id TEXT REFERENCES risk_scores(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL,
+  message TEXT NOT NULL,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  acknowledged BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS actions (
+  id TEXT PRIMARY KEY,
+  alert_id TEXT REFERENCES alerts(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  done_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS feedback (
+  id TEXT PRIMARY KEY,
+  farm_id TEXT REFERENCES farms(id) ON DELETE CASCADE,
+  ts TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  disease_observed BOOLEAN NOT NULL,
+  photo_url TEXT
+);
